@@ -15,4 +15,19 @@ Claude Code plugin with three generic Apex service layer skills:
 /plugin install apex-service-layer@apex-service-layer-marketplace
 ```
 
+### Install from a local clone (for testing changes)
+
+```
+git clone <repo-url> ~/Projects/apex-service-layer   # skip if you already have it
+```
+
+Then, inside Claude Code:
+
+```
+/plugin marketplace add ~/Projects/apex-service-layer
+/plugin install apex-service-layer@apex-service-layer-marketplace
+```
+
+After editing a skill, reinstall or restart Claude Code to pick up the change.
+
 Reference deck: [docs/service-layer-standards.html](docs/service-layer-standards.html).

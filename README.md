@@ -31,3 +31,9 @@ Then, inside Claude Code:
 After editing a skill, reinstall or restart Claude Code to pick up the change.
 
 Reference deck: [docs/service-layer-standards.html](docs/service-layer-standards.html).
+
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+Copyright 2026 Alex Shekhter

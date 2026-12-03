@@ -2,5 +2,12 @@
   "name": "apex-service-layer",
   "version": "0.1.0",
   "description": "Apex service layer skills: best practices, new service architecture (sharing + data-access mode), and low-risk refactoring of legacy static services.",
-  "keywords": ["salesforce", "apex", "service-layer", "sharing", "architecture"]
+  "keywords": [
+    "salesforce",
+    "apex",
+    "service-layer",
+    "sharing",
+    "architecture"
+  ],
+  "license": "Apache-2.0"
 }

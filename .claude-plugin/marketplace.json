@@ -1,0 +1,11 @@
+{
+  "name": "apex-service-layer-marketplace",
+  "owner": { "name": "apex-service-layer" },
+  "plugins": [
+    {
+      "name": "apex-service-layer",
+      "source": "./",
+      "description": "Apex service layer skills: best practices, new service architecture, and safe refactoring."
+    }
+  ]
+}

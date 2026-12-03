@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service Layer Standards · Enterprise Salesforce</title>
+<style>
+  :root {
+    --ink: #0f1b2d;
+    --body: #2c3a4f;
+    --muted: #64718a;
+    --line: #e2e7ef;
+    --paper: #ffffff;
+    --tint: #f5f7fb;
+    --navy: #0b1626;
+    --navy-2: #13233b;
+    --accent: #2563eb;
+    --accent-soft: #eaf0ff;
+    --good: #0d8a6a;
+    --good-soft: #e7f6f1;
+    --bad: #c23b3b;
+    --bad-soft: #fdeeee;
+    --warn: #b06d0f;
+    --warn-soft: #fdf5e6;
+    --sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #1b2433;
+    font-family: var(--sans);
+    color: var(--body);
+    overflow: hidden;
+  }
+
+  /* ---------- Stage & slides ---------- */
+  .stage {
+    position: absolute;
+    left: 50%;
+    top: calc(50% - 26px);
+    width: 1280px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(var(--scale, 1));
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: var(--paper);
+    padding: 52px 72px 0;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+  }
+  .slide.active { display: block; }
+
+  .eyebrow {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 10px;
+  }
+  h1, h2, h3 { color: var(--ink); margin: 0; }
+  h2 { font-size: 38px; line-height: 1.15; font-weight: 750; letter-spacing: -.015em; margin-bottom: 26px; }
+  h3 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+  p { margin: 0; font-size: 17px; line-height: 1.5; }
+  .lead { font-size: 19px; color: var(--body); line-height: 1.5; margin-bottom: 22px; max-width: 1060px; }
+  code, .mono { font-family: var(--mono); font-size: .9em; }
+  p code, li code, td code, .chip code { background: var(--tint); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink); }
+  strong { color: var(--ink); }
+
+  .footer {
+    position: absolute;
+    left: 72px; right: 72px; bottom: 22px;
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted); letter-spacing: .02em;
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+
+  /* ---------- Layout helpers ---------- */
+  .grid { display: grid; gap: 22px; }
+  .g2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g-wide-left { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .mt { margin-top: 20px; }
+  .mt-s { margin-top: 12px; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 22px;
+    background: var(--paper);
+  }
+  .card p { font-size: 16px; }
+  .card.good { border-left: 5px solid var(--good); background: linear-gradient(90deg, var(--good-soft), #fff 70%); }
+  .card.bad  { border-left: 5px solid var(--bad);  background: linear-gradient(90deg, var(--bad-soft), #fff 70%); }
+  .card.warn { border-left: 5px solid var(--warn); background: linear-gradient(90deg, var(--warn-soft), #fff 70%); }
+  .card.accent { border-left: 5px solid var(--accent); background: linear-gradient(90deg, var(--accent-soft), #fff 70%); }
+  .card.tint { background: var(--tint); }
+
+  .tag {
+    display: inline-block;
+    font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .tag.good { color: var(--good); background: var(--good-soft); }
+  .tag.bad  { color: var(--bad);  background: var(--bad-soft); }
+  .tag.warn { color: var(--warn); background: var(--warn-soft); }
+  .tag.accent { color: var(--accent); background: var(--accent-soft); }
+  .tag.dim { color: var(--muted); background: var(--tint); }
+
+  .rule-panel {
+    background: var(--navy);
+    color: #dfe7f3;
+    border-radius: 14px;
+    padding: 30px 32px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .rule-panel .tag { background: rgba(255,255,255,.08); color: #9fbaff; }
+  .rule-panel .big { font-size: 30px; line-height: 1.25; font-weight: 750; color: #fff; margin: 4px 0 18px; letter-spacing: -.01em; }
+  .rule-panel .big em { font-style: normal; color: #8fb0ff; }
+  .rule-panel p { color: #b9c6da; font-size: 16.5px; }
+
+  /* ---------- Lists ---------- */
+  ul.marks { list-style: none; padding: 0; margin: 14px 0 0; }
+  ul.marks li { position: relative; padding-left: 28px; font-size: 17px; line-height: 1.45; margin-bottom: 10px; }
+  ul.marks li::before {
+    position: absolute; left: 0; top: 1px;
+    width: 19px; height: 19px; border-radius: 50%;
+    font-size: 12px; font-weight: 800; line-height: 19px; text-align: center; color: #fff;
+  }
+  ul.x li::before { content: "✕"; background: var(--bad); }
+  ul.ok li::before { content: "✓"; background: var(--good); }
+  ul.dot li::before { content: ""; width: 8px; height: 8px; top: 9px; left: 6px; background: var(--accent); }
+
+  /* ---------- Code ---------- */
+  pre.code {
+    margin: 0;
+    background: var(--navy);
+    color: #d8e1ee;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre;
+    overflow: hidden;
+  }
+  pre.code.sm { font-size: 13px; line-height: 1.55; }
+  pre.code.lg { font-size: 16px; }
+  .code .k { color: #82a8ff; }
+  .code .t { color: #5fd6c3; }
+  .code .c { color: #7f8ca3; font-style: italic; }
+  .code .s { color: #f1c27d; }
+  .code .a { color: #e48fd1; }
+  .code .n { color: #f19c7b; }
+  .code .hl { background: rgba(255, 99, 99, .14); display: inline-block; width: 100%; margin: 0 -20px; padding: 0 20px; box-sizing: content-box; }
+  .code .ok { background: rgba(60, 210, 160, .13); display: inline-block; width: 100%; margin: 0 -20px; padding: 0 20px; box-sizing: content-box; }
+  .code-cap { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+  /* ---------- Tables ---------- */
+  table.t { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  table.t th { text-align: left; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 0 12px 8px 0; border-bottom: 2px solid var(--line); }
+  table.t td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+  table.t tr:last-child td { border-bottom: 0; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.with { color: var(--accent); background: var(--accent-soft); }
+  .pill.without { color: var(--warn); background: var(--warn-soft); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { font-size: 13.5px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--tint); color: var(--ink); }
+  .chip b { color: var(--bad); font-family: var(--mono); font-weight: 700; }
+
+  .callout {
+    border-radius: 12px;
+    padding: 16px 22px;
+    font-size: 17px; line-height: 1.45;
+    background: var(--accent-soft);
+    color: var(--ink);
+    border: 1px solid #d3defb;
+  }
+  .callout.warn { background: var(--warn-soft); border-color: #f2dfb9; }
+  .callout.dark { background: var(--navy); color: #e3eaf5; border-color: var(--navy); }
+  .callout.dark strong { color: #fff; }
+
+  /* ---------- Title slide ---------- */
+  .slide.cover {
+    background:
+      radial-gradient(1000px 520px at 85% 15%, rgba(37, 99, 235, .35), transparent 60%),
+      radial-gradient(700px 420px at 5% 100%, rgba(13, 138, 106, .22), transparent 60%),
+      var(--navy);
+    color: #cfd9e8;
+    padding: 0 96px;
+    display: none;
+  }
+  .slide.cover.active { display: flex; }
+  .cover-inner { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+  .cover .eyebrow { color: #8fb0ff; font-size: 14px; }
+  .cover h1 { font-size: 76px; line-height: 1.02; color: #fff; font-weight: 800; letter-spacing: -.03em; margin: 8px 0 26px; }
+  .cover .sub { font-size: 24px; line-height: 1.45; color: #c3cfe2; max-width: 900px; }
+  .cover .sub code { font-size: .85em; color: #fff; background: rgba(255,255,255,.08); border-radius: 5px; padding: 1px 7px; }
+  .cover .meta { margin-top: 56px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #7f90ab; display: flex; gap: 14px; align-items: center; }
+  .cover .meta::before { content: ""; width: 42px; height: 2px; background: #2563eb; }
+
+  /* ---------- Agenda ---------- */
+  .agenda { display: grid; gap: 12px; }
+  .agenda-row {
+    display: grid; grid-template-columns: 64px 1fr auto; align-items: center;
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px;
+  }
+  .agenda-row .num { font-size: 30px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .agenda-row .ttl { font-size: 20px; font-weight: 650; color: var(--ink); }
+  .agenda-row .ttl span { color: var(--muted); font-weight: 500; }
+
+  /* ---------- Flow ---------- */
+  .flow { display: grid; grid-template-columns: 1fr 44px 1fr 44px 1fr; align-items: stretch; margin-bottom: 20px; }
+  .flow .step { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: var(--tint); }
+  .flow .step .n { font-size: 12px; font-weight: 800; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+  .flow .step .d { font-size: 17px; color: var(--ink); font-weight: 600; margin-top: 4px; line-height: 1.35; }
+  .flow .step .d small { display: block; font-weight: 500; color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .flow .arrow { display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 26px; font-weight: 700; }
+
+  .path { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
+  .path .node { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 11px; font-family: var(--mono); font-size: 13.5px; color: var(--ink); }
+  .path .arr { color: var(--muted); }
+
+  /* ---------- Big icon marker ---------- */
+  .marker {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; margin-bottom: 12px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .marker.good { background: var(--good-soft); color: var(--good); }
+
+  /* ---------- Steps compare ---------- */
+  .step-card h3 { display: flex; align-items: baseline; gap: 10px; }
+  .step-card h3 .when { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+
+  /* ---------- Ask ---------- */
+  .ask { display: grid; gap: 11px; }
+  .ask-row { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: start; border-bottom: 1px solid var(--line); padding-bottom: 11px; }
+  .ask-row:last-child { border-bottom: 0; }
+  .ask-row .n { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 15px; margin-top: 1px; }
+  .ask-row p { font-size: 17px; }
+  .ask-row p strong { font-size: 18px; }
+
+  /* ---------- Takeaway ---------- */
+  .slide.closing { background: radial-gradient(900px 500px at 15% 0%, rgba(37,99,235,.32), transparent 60%), var(--navy); color: #cfd9e8; }
+  .closing .eyebrow { color: #8fb0ff; }
+  .closing .statement { font-size: 52px; line-height: 1.12; font-weight: 800; color: #fff; letter-spacing: -.025em; margin: 18px 0 22px; }
+  .closing .statement span { color: #8fb0ff; }
+  .closing .sub { font-size: 21px; color: #b8c5d9; max-width: 980px; line-height: 1.5; }
+  .closing .sub code { color: #fff; background: rgba(255,255,255,.08); border-radius: 5px; padding: 1px 7px; font-size: .88em; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 54px; }
+  .stat { border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 22px 26px; background: rgba(255,255,255,.04); }
+  .stat .v { font-size: 56px; font-weight: 800; color: #fff; line-height: 1; }
+  .stat .l { margin-top: 10px; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: #8e9db6; }
+  .closing .footer { border-top-color: rgba(255,255,255,.1); color: #7586a1; }
+
+  /* ---------- Navigation (screen only) ---------- */
+  .nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 52px;
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    color: #9aa8bf; font-size: 13px; font-family: var(--sans);
+  }
+  .nav button {
+    background: #2a3548; color: #e4ebf5; border: 0; border-radius: 8px;
+    padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  .nav button:hover { background: #36445c; }
+  .nav .count { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  .nav .hint { position: absolute; right: 20px; color: #66748c; }
+
+  /* ---------- Print / PDF: one slide per page ---------- */
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: none; }
+    .stage { position: static; transform: none; width: 1280px; height: auto; }
+    .slide, .slide.cover {
+      display: block !important;
+      position: relative; inset: auto;
+      box-shadow: none;
+      break-after: page; page-break-after: always;
+      break-inside: avoid;
+    }
+    .slide.cover { display: flex !important; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .nav { display: none; }
+  }
+
+  /* ---------- Part dividers ---------- */
+  .slide.part {
+    background:
+      radial-gradient(900px 480px at 90% 10%, rgba(37, 99, 235, .32), transparent 60%),
+      var(--navy);
+    color: #cfd9e8;
+    padding: 0 96px;
+    display: none;
+  }
+  .slide.part.active { display: flex; }
+  .part-inner { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+  .part .kicker { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #8fb0ff; font-weight: 700; }
+  .part h1 { font-size: 64px; color: #fff; font-weight: 800; letter-spacing: -.025em; margin: 12px 0 20px; line-height: 1.05; }
+  .part p { font-size: 22px; color: #b8c5d9; max-width: 920px; line-height: 1.5; }
+  .part p code { color: #fff; background: rgba(255,255,255,.08); border-radius: 5px; padding: 1px 7px; font-size: .88em; }
+
+  /* ---------- Evidence tags ---------- */
+  .src { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; vertical-align: middle; margin-left: 6px; white-space: nowrap; }
+  .src.org { color: var(--good); background: var(--good-soft); border: 1px solid #c9eadf; }
+  .src.docs { color: var(--muted); background: var(--tint); border: 1px solid var(--line); }
+  h2 .src { font-size: 11px; margin-left: 12px; letter-spacing: .1em; }
+
+  table.t.compact { font-size: 14.5px; }
+  table.t.compact td { padding: 8px 10px 8px 0; }
+  .yes { color: var(--good); font-weight: 800; }
+  .no { color: var(--bad); font-weight: 800; }
+  .row-avoid td { background: var(--bad-soft); }
+  .small { font-size: 14.5px !important; }
+  .muted { color: var(--muted); }
+
+  /* ---------- Record chips (who sees what) ---------- */
+  .rec { display: inline-block; width: 19px; height: 19px; line-height: 17px; text-align: center; border-radius: 5px; font-family: var(--mono); font-size: 11px; font-weight: 800; margin-right: 2px; }
+  .rec.o1 { background: var(--accent-soft); color: var(--accent); border: 1px solid #c9d8fb; }
+  .rec.o2 { background: var(--warn-soft); color: var(--warn); border: 1px solid #f2dfb9; }
+  table.t td.changed { background: var(--bad-soft); }
+  table.t th.ver { text-align: center; }
+  table.t td.c { white-space: nowrap; }
+  table.t.tight td { padding: 5px 10px 5px 0; }
+  table.t.tight th { padding-bottom: 5px; }
+
+  /* ---------- Cross-references ---------- */
+  a.xref { color: var(--accent); text-decoration: none; border-bottom: 1px dashed currentColor; cursor: pointer; }
+  .code a.xref { color: #9fc0ff; font-style: italic; border-bottom-color: rgba(159, 192, 255, .7); }
+  pre.tree { margin: 10px 0 0; font-family: var(--mono); font-size: 13px; line-height: 1.55; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; white-space: pre; }
+  pre.tree .dim { color: var(--muted); }
+
+  @media print {
+    .slide.part { display: flex !important; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <section class="slide cover">
+    <div class="cover-inner">
+      <div class="eyebrow">Enterprise Salesforce · Architecture</div>
+      <h1>Service Layer<br>Standards</h1>
+      <p class="sub">Sharing, data-access mode, and state for Apex services: how to build new services, and how to refactor existing ones at near-zero risk.</p>
+      <div class="meta">A case study with illustrative code</div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">What we keep finding</div>
+    <h2>Five issues in today's service classes</h2>
+    <div class="agenda" style="gap: 10px;">
+      <div class="agenda-row" style="padding: 12px 20px;"><div class="num">1</div><div class="ttl">Hard-coded sharing context <span>— a caller that needs another context can't reuse the class</span></div><div class="tag dim">Sharing</div></div>
+      <div class="agenda-row" style="padding: 12px 20px;"><div class="num">2</div><div class="ttl">Data-access mode chosen in the wrong place <span>— <code>WITH USER_MODE</code> overrules the caller</span></div><div class="tag dim">Data access</div></div>
+      <div class="agenda-row" style="padding: 12px 20px;"><div class="num">3</div><div class="ttl">All-static, procedural code <span>— frozen global state and test backdoors</span></div><div class="tag dim">State</div></div>
+      <div class="agenda-row" style="padding: 12px 20px;"><div class="num">4</div><div class="ttl">Swallowed exceptions <span>— a failure looks like a success</span></div><div class="tag dim">Error handling</div></div>
+      <div class="agenda-row" style="padding: 12px 20px;"><div class="num">5</div><div class="ttl">Trigger-event names in services <span>— business logic tied to one entry point</span></div><div class="tag dim">Naming</div></div>
+    </div>
+    <div class="callout mt">Each issue starts with a code example, then the rule, then the fix. <code>PreferenceSyncService</code> shows all five fixed, and <code>LeadEnrichmentService</code> shows how to refactor safely. Tags mark each fact's source: <span class="src org">Verified · scratch org</span> (anonymous Apex, or dry-run deploys with tests) or <span class="src docs">Salesforce docs</span>.</div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context</div>
+    <h2>A new caller needs system context. Can it reuse <code>LeadEnrichmentService</code>?</h2>
+    <div class="grid g2">
+      <div>
+        <div class="code-cap">LeadEnrichmentService.cls</div>
+        <pre class="code sm"><span class="hl"><span class="k">public with sharing class</span> <span class="t">LeadEnrichmentService</span> {</span>
+    <span class="k">public static void</span> assignCompany(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads) { … }
+}</pre>
+        <div class="code-cap mt">A new caller that needs system context (illustrative)</div>
+        <pre class="code sm"><span class="k">public without sharing class</span> <span class="t">SystemLeadIntake</span> {
+    <span class="k">public void</span> run(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads) {
+<span class="hl">        LeadEnrichmentService.assignCompany(leads); <span class="c">// with sharing</span></span>
+    }
+}</pre>
+      </div>
+      <div class="card bad">
+        <span class="tag bad">What the new caller can do</span>
+        <ul class="marks x" style="margin-top: 4px;">
+          <li class="small"><strong>Nothing in the call changes the sharing.</strong> A method runs with the keyword of the class that defines it, so <code>with sharing</code> wins. <span class="src org">scratch org</span></li>
+          <li class="small"><strong>Copy the logic</strong> into a <code>without sharing</code> class, and the two copies drift apart.</li>
+          <li class="small"><strong>Change <code>LeadEnrichmentService</code> to <code>without sharing</code></strong>, and every other team's caller silently loses sharing.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout dark mt">The class has made a decision that belongs to its caller. <strong>That's issue 1: a hard-coded sharing context blocks reuse.</strong></div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context</div>
+    <h2>The rule: entry points declare intent</h2>
+    <div class="grid g-wide-left">
+      <div>
+        <h3>A <code>with sharing</code> or <code>without sharing</code> service…</h3>
+        <ul class="marks x mt-s">
+          <li><strong>Hard-codes the security context</strong> for every caller, permanently</li>
+          <li><strong>Forces one posture on every caller</strong>, even a legitimate caller that needs the other one</li>
+          <li><strong>Takes a decision that belongs to the caller</strong> away from it</li>
+        </ul>
+      </div>
+      <div class="rule-panel">
+        <div><span class="tag">The rule</span></div>
+        <div class="big">Entry points declare intent.<br><em>The service layer inherits it.</em></div>
+        <p>A service is a reusable building block. The trigger handler, controller, batch, or Flow action that enters the transaction owns the sharing decision. The service doesn't.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context</div>
+    <h2>How <code>inherited sharing</code> resolves <span class="src org">Verified · scratch org</span></h2>
+    <div class="card" style="padding: 14px 22px 6px;">
+      <table class="t">
+        <tr><th style="width: 64%;">An <code>inherited sharing</code> class called from…</th><th>Runs as</th></tr>
+        <tr><td>A <code>with sharing</code> class, e.g. <code>LeadTriggerHandler</code></td><td><span class="pill with">with sharing</span></td></tr>
+        <tr><td>A <code>without sharing</code> class</td><td><span class="pill without">without sharing</span></td></tr>
+        <tr><td>Nothing, because it <em>is</em> the entry point (LWC / Aura controller, anonymous Apex) <span class="src docs">Docs</span></td><td><span class="pill with">with sharing</span> &nbsp;safe fallback</td></tr>
+        <tr><td>The trigger dispatcher directly, if it is declared <code>without sharing</code></td><td><span class="pill without">without sharing</span> &nbsp;⚠</td></tr>
+      </table>
+    </div>
+    <div class="callout warn mt">A trigger dispatcher is often declared <code>without sharing</code>. <strong>The trigger handler is the first class that can declare intent, so handlers declare it explicitly.</strong> If a handler were <code>inherited sharing</code>, it would silently run <code>without sharing</code>.</div>
+    <p class="mt-s muted small">Handlers are often registered by name in custom metadata and created with <code>Type.forName</code>, so the compiler never checks that link. <span class="src org">Verified · scratch org</span></p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide" id="anatomy">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context · the fix</div>
+    <h2>The fix: one interface, three sharing contexts</h2>
+    <div class="grid g2">
+      <div>
+        <div class="code-cap">PreferenceSyncService.cls</div>
+        <pre class="code sm"><span class="k">public abstract inherited sharing class</span> <span class="t">PreferenceSyncService</span> {
+    <span class="c">// constants + transaction-wide guard live here</span>
+    <span class="a">@TestVisible</span> <span class="k">private static</span> <span class="t">Boolean</span> isRunning = <span class="k">false</span>;
+
+    <span class="k">public interface</span> <span class="t">Api</span> {
+        <span class="k">void</span> propagateEmailOptOut(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads,
+                                  <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues);
+        <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(<span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails,
+                                    <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedLeadIds);
+    }
+
+    <span class="k">public inherited sharing class</span> <span class="t">InheritedSharing</span>
+        <span class="k">implements</span> <span class="t">Api</span> { <a class="xref" href="#core-mode" data-text="/* business logic: slide {n} */"></a> }
+
+    <span class="k">public with sharing class</span> <span class="t">WithSharing</span>
+        <span class="k">implements</span> <span class="t">Api</span> { <a class="xref" href="#wrappers" data-text="/* delegates: next slide, {n} */"></a> }
+
+    <span class="k">public without sharing class</span> <span class="t">WithoutSharing</span>
+        <span class="k">implements</span> <span class="t">Api</span> { <a class="xref" href="#wrappers" data-text="/* delegates: next slide, {n} */"></a> }
+}</pre>
+      </div>
+      <div>
+        <div class="card" style="padding: 14px 18px 4px;">
+          <table class="t compact">
+            <tr><th>Part</th><th>Role</th></tr>
+            <tr><td><code>Api</code></td><td>The contract: two business operations. Every context must implement both</td></tr>
+            <tr><td><code>InheritedSharing</code></td><td>The only place business logic lives. Runs in the caller's context</td></tr>
+            <tr><td><code>WithSharing</code></td><td>Enforces the user's sharing, then delegates</td></tr>
+            <tr><td><code>WithoutSharing</code></td><td>Ignores sharing, then delegates</td></tr>
+          </table>
+        </div>
+        <ul class="marks dot mt-s">
+          <li class="small"><strong>Inner classes don't inherit the outer keyword</strong>, so each one declares its own. <span class="src docs">Docs</span></li>
+          <li class="small"><strong><code>abstract</code> outer class:</strong> it's never instantiated and works like a package.</li>
+          <li class="small"><strong>This layout compiles</strong> in a dry-run deploy. <span class="src org">scratch org</span></li>
+          <li class="small"><strong>One file is the default packaging.</strong> For the separate-files option, see <a class="xref" href="#packaging" data-text="slide {n}"></a>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide" id="wrappers">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context · the fix</div>
+    <h2>The wrappers: choose the context, then delegate <span class="src org">Verified · scratch org</span></h2>
+    <div class="grid g2">
+      <pre class="code sm"><span class="k">public with sharing class</span> <span class="t">WithSharing</span> <span class="k">implements</span> <span class="t">Api</span> {
+    <span class="k">private final</span> <span class="t">InheritedSharing</span> service =
+        <span class="k">new</span> <span class="t">InheritedSharing</span>();
+
+    <span class="k">public void</span> propagateEmailOptOut(
+            <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads, <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues) {
+<span class="ok">        service.propagateEmailOptOut(leads, priorValues);</span>
+    }
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(
+            <span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails, <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedLeadIds) {
+<span class="ok">        <span class="k">return</span> service.findSiblingLeads(emails, excludedLeadIds);</span>
+    }
+}</pre>
+      <pre class="code sm"><span class="k">public without sharing class</span> <span class="t">WithoutSharing</span> <span class="k">implements</span> <span class="t">Api</span> {
+    <span class="k">private final</span> <span class="t">InheritedSharing</span> service =
+        <span class="k">new</span> <span class="t">InheritedSharing</span>();
+
+    <span class="k">public void</span> propagateEmailOptOut(
+            <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads, <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues) {
+<span class="ok">        service.propagateEmailOptOut(leads, priorValues);</span>
+    }
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(
+            <span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails, <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedLeadIds) {
+<span class="ok">        <span class="k">return</span> service.findSiblingLeads(emails, excludedLeadIds);</span>
+    }
+}</pre>
+    </div>
+    <div class="callout mt">Each delegate is defined in the wrapper, so it runs with the wrapper's keyword. The core it calls is <code>inherited sharing</code> and picks up that keyword. <strong>Add a method to <code>Api</code>, and the compiler makes every wrapper add its delegate.</strong></div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context · the fix</div>
+    <h2>Why delegation, not <code>extends</code></h2>
+    <div class="grid g2">
+      <div class="card bad">
+        <span class="tag bad">Inheritance: compiles, doesn't protect</span>
+        <pre class="code sm"><span class="k">public with sharing class</span> <span class="t">WithSharing</span>
+    <span class="k">extends</span> <span class="t">InheritedSharing</span> {}   <span class="c">// compiles</span></pre>
+        <ul class="marks x">
+          <li class="small"><strong>The keyword does nothing for inherited methods.</strong> A method runs with the sharing of the class that <em>defines</em> it. Here that's <code>InheritedSharing</code>, which follows the caller. <span class="src org">scratch org</span></li>
+          <li class="small"><strong>Fixing it means overriding every method</strong> and calling <code>super</code>, and every core method must then be <code>virtual</code>. Otherwise: <em>“Non-virtual, non-abstract methods cannot be overridden.”</em> <span class="src org">scratch org</span></li>
+          <li class="small"><strong>A forgotten override still compiles</strong> and silently runs in the caller's context.</li>
+        </ul>
+      </div>
+      <div class="card good">
+        <span class="tag good">Delegation through <code>Api</code>: compiler-enforced</span>
+        <pre class="code sm"><span class="k">public with sharing class</span> <span class="t">WithSharing</span>
+    <span class="k">implements</span> <span class="t">Api</span> { <span class="c">/* one delegate per Api method */</span> }</pre>
+        <ul class="marks ok">
+          <li class="small"><strong>Add a method to <code>Api</code></strong>, and every context fails to compile until it implements that method.</li>
+          <li class="small"><strong>The core stays non-<code>virtual</code></strong>, so a wrapper can't change the business logic.</li>
+          <li class="small"><strong>Same cost per method</strong> as an override (one line), but the compiler checks it.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide" id="packaging">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context · the fix</div>
+    <h2>Packaging: one file or separate files</h2>
+    <div class="grid g2">
+      <div class="card good">
+        <span class="tag good">Default · one file</span>
+        <h3><code>PreferenceSyncService.cls</code>: the layout on <a class="xref" href="#anatomy" data-text="slide {n}"></a></h3>
+        <pre class="tree">PreferenceSyncService.cls
+├─ interface Api
+├─ class InheritedSharing  <span class="dim">business logic</span>
+├─ class WithSharing       <span class="dim">delegates</span>
+└─ class WithoutSharing    <span class="dim">delegates</span></pre>
+        <ul class="marks ok">
+          <li class="small">Call sites read like a package: <code>new PreferenceSyncService.WithSharing()</code></li>
+          <li class="small">One deploy unit and one test class, and the contexts can't drift apart</li>
+          <li class="small">Inner classes can't hold static members, so the code is instance-based by construction</li>
+        </ul>
+      </div>
+      <div class="card accent">
+        <span class="tag accent">When needed · separate files</span>
+        <h3>Same four parts, three files</h3>
+        <pre class="tree">PreferenceSyncService.cls                <span class="dim">Api + core</span>
+PreferenceSyncServiceWithSharing.cls     <span class="dim">delegates</span>
+PreferenceSyncServiceWithoutSharing.cls  <span class="dim">delegates</span></pre>
+        <ul class="marks dot">
+          <li class="small">The core is large or needs its own top-level statics</li>
+          <li class="small">Wrappers are owned, reviewed, or deployed separately</li>
+          <li class="small">The rules don't change: the core is <code>inherited sharing</code> and implements <code>Api</code>, and the wrappers delegate</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout mt"><strong>Naming:</strong> <code>InheritedSharing</code>, <code>WithSharing</code>, and <code>WithoutSharing</code> name the mechanism, so each call site shows exactly which sharing applies, and a search for <code>.WithoutSharing(</code> finds every bypass. The data-access default belongs in the constructor, not in the name.</div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 1 · Hard-coded sharing context · in practice</div>
+    <h2>A <code>with sharing</code> handler that uses several contexts</h2>
+    <div class="grid g-wide-left">
+      <div>
+        <div class="code-cap">LeadTriggerHandler.cls</div>
+        <pre class="code sm"><span class="k">public with sharing class</span> <span class="t">LeadTriggerHandler</span>
+    <span class="k">implements</span> <span class="t">BeforeUpdate</span> {
+  …
+  <span class="k">private static void</span> processStandardLeadServices(…) {
+    <span class="c">// The handler's own context: with sharing</span>
+    LeadRoutingService.applyOwnerRules(standardLeadList, oldLeadMap);
+    LeadRoutingService.applyRatingRules(standardLeadList, oldLeadMap);
+
+<span class="ok">    <span class="c">// Without sharing: opt-out must reach sibling Leads</span></span>
+<span class="ok">    <span class="c">// the running user cannot see.</span></span>
+<span class="ok">    <span class="k">new</span> PreferenceSyncService.<span class="t">WithoutSharing</span>()</span>
+<span class="ok">        .propagateEmailOptOut(standardLeadList, oldLeadMap);</span>
+  }
+}</pre>
+      </div>
+      <div>
+        <div class="code-cap">Same service, other entry points</div>
+        <pre class="code sm"><span class="c">// LWC controller: act exactly as the user</span>
+<span class="a">@AuraEnabled</span>
+<span class="k">public static void</span> optOut(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads,
+                          <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; prior) {
+    <span class="k">new</span> PreferenceSyncService.<span class="t">WithSharing</span>()
+        .propagateEmailOptOut(leads, prior);
+    <span class="c">// …then save the Leads</span>
+}
+
+<span class="c">// Inside another service: keep the caller's sharing</span>
+<span class="k">new</span> PreferenceSyncService.<span class="t">InheritedSharing</span>()
+    .propagateEmailOptOut(leads, prior);</pre>
+      </div>
+    </div>
+    <div class="callout dark mt">The handler declares its own context and chooses a different one for each step where it's needed, <strong>explicitly, with a comment saying why.</strong></div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode</div>
+    <h2><code>WITH USER_MODE</code> quietly overrules the caller</h2>
+    <div class="grid g-wide-left">
+      <div>
+        <div class="code-cap">LeadEnrichmentService.cls · assignCompany</div>
+        <pre class="code sm"><span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Account</span>&gt; accountMap = <span class="k">new</span> <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Account</span>&gt;(
+    [<span class="k">SELECT</span> Id, Name <span class="k">FROM</span> Account
+<span class="hl">     <span class="k">WHERE</span> Id <span class="k">IN</span> :matchedAccountIds <span class="k">WITH USER_MODE</span>]</span>
+);</pre>
+        <div class="code-cap mt">LeadRoutingService.cls · opt-out siblings</div>
+        <pre class="code sm"><span class="t">List</span>&lt;<span class="t">Lead</span>&gt; siblingLeadsToUpdate = [
+    <span class="k">SELECT</span> Id, HasOptedOutOfEmail, DoNotCall <span class="k">FROM</span> Lead
+    <span class="k">WHERE</span> … <span class="k">AND</span> Email <span class="k">IN</span> :targetEmails
+<span class="hl">    <span class="k">WITH USER_MODE</span></span>
+];
+<span class="hl">Database.update(siblingLeadsToUpdate, <span class="k">false</span>, AccessLevel.USER_MODE);</span></pre>
+      </div>
+      <div class="card bad">
+        <span class="tag bad">What happens</span>
+        <ul class="marks x" style="margin-top: 4px;">
+          <li class="small"><strong>Accounts the user can't see are missing</strong> from <code>accountMap</code> (Account OWD is Private), so the Lead gets no company, even when a <code>without sharing</code> caller runs this code.</li>
+          <li class="small"><strong>Opt-out misses sibling Leads the running user can't see.</strong> For a user without FLS on <code>HasOptedOutOfEmail</code> it reaches none: the query throws, and the method's <code>catch</code> swallows it. <code>PreferenceSyncService</code> reaches every sibling by running <code>without sharing</code> in <code>SYSTEM_MODE</code>. <span class="src org">scratch org</span></li>
+          <li class="small"><strong><code>USER_MODE</code> enforces sharing too</strong>, so neither the class keyword nor the caller's matters for these statements. <span class="src org">scratch org</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout dark mt">Sharing and data-access mode are separate controls. <strong>Choosing one without the other is issue 2.</strong></div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode</div>
+    <h2>Two security questions, two separate controls <span class="src org">Verified · scratch org</span></h2>
+    <div class="grid g2">
+      <div class="card accent">
+        <span class="tag accent">Record sharing</span>
+        <h3>Which rows can this user see and edit?</h3>
+        <p class="small">Set by the <strong>class keyword</strong>, for every query and DML statement in that class.</p>
+        <pre class="code sm mt-s"><span class="k">public with sharing class</span> …
+<span class="k">public without sharing class</span> …
+<span class="k">public inherited sharing class</span> …</pre>
+      </div>
+      <div class="card accent">
+        <span class="tag accent">Object &amp; field security (CRUD / FLS)</span>
+        <h3>Which objects and fields can this user use?</h3>
+        <p class="small">Set by the <strong>data-access mode</strong>, per query and per DML statement.</p>
+        <pre class="code sm mt-s">[<span class="k">SELECT</span> … <span class="k">WITH USER_MODE</span>]
+[<span class="k">SELECT</span> … <span class="k">WITH SYSTEM_MODE</span>]
+Database.update(rows, <span class="k">false</span>, AccessLevel.USER_MODE);</pre>
+      </div>
+    </div>
+    <div class="callout dark mt">The two controls are independent, with one exception: <strong><code style="background:none;border:0;color:#fff;">USER_MODE</code> enforces sharing too, whatever the class keyword says.</strong></div>
+    <p class="mt-s muted small">A statement with no mode follows its class's API version: system mode at 66.0 and earlier, user mode at 67.0 and later (see <a class="xref" href="#api-version" data-text="slide {n}"></a>). <code>WITH SYSTEM_MODE</code> and <code>WITH USER_MODE</code> pin it.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode</div>
+    <h2><code>with sharing</code> vs <code>WITH USER_MODE</code></h2>
+    <div class="card" style="padding: 12px 22px 2px;">
+      <table class="t compact" style="font-size: 14.5px;">
+        <tr><th style="width: 17%;"></th><th style="width: 41%;"><code>with sharing</code> · class keyword</th><th><code>WITH USER_MODE</code> · per statement</th></tr>
+        <tr><td><strong>What it controls</strong></td><td><strong>Record sharing only:</strong> OWD, role hierarchy, sharing rules, manual shares.</td><td><strong>The full user context:</strong> object CRUD, field-level security, <em>and</em> record sharing.</td></tr>
+        <tr><td><strong>Scope</strong></td><td>Every query and DML statement in methods <strong>defined in</strong> that class.</td><td>One SOQL or SOSL query, or one DML statement (<code>as user</code>, <code>AccessLevel.USER_MODE</code>).</td></tr>
+        <tr><td><strong>CRUD &amp; FLS</strong></td><td><strong>Not controlled by the keyword.</strong> A statement with no mode follows the API version: ignored at 66.0 and earlier, enforced at 67.0 and later. <span class="src org">scratch org</span></td><td><strong>Enforced.</strong> The query throws <code>QueryException</code>; inline DML throws <code>DmlException</code>, and <code>Database</code> methods return errors. <span class="src org">scratch org</span></td></tr>
+        <tr><td><strong>Can the caller override it?</strong></td><td><strong>No.</strong> It enforces sharing even when a <code>without sharing</code> class calls it, and even for <code>WITH SYSTEM_MODE</code> / <code>as system</code> statements. Only methods a <code>with sharing</code> subclass <em>inherits</em> escape it. <span class="src org">scratch org</span></td><td><strong>No, and it overrules the class keyword:</strong> inside a <code>without sharing</code> class, a <code>USER_MODE</code> statement still enforces sharing. <span class="src org">scratch org</span></td></tr>
+      </table>
+    </div>
+    <div class="callout mt">Use the class keyword to decide <strong>which records</strong>. Use the data-access mode to decide <strong>which objects and fields</strong>. <code>USER_MODE</code> is the one setting that decides both.</div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide" id="api-version">
+    <div class="eyebrow">Issue 2 · Data-access mode · API version</div>
+    <h2>API 67.0 changed the defaults</h2>
+    <div class="card" style="padding: 12px 22px 2px;">
+      <table class="t compact" style="font-size: 14px;">
+        <tr><th style="width: 24%;">Behavior</th><th style="width: 33%;">API 66.0 and earlier</th><th>API 67.0 and later</th></tr>
+        <tr><td><strong>Statement with no mode</strong><br><span class="muted">no <code>WITH …_MODE</code>, no <code>as user/system</code></span></td><td><strong>System mode:</strong> CRUD and FLS ignored, sharing from the class keyword. <span class="src org">scratch org</span></td><td><strong>User mode:</strong> CRUD, FLS, <em>and sharing</em> enforced, even in a <code>without sharing</code> class. <span class="src org">scratch org</span></td></tr>
+        <tr><td><strong>Class with no sharing keyword</strong></td><td>Takes the caller's sharing (if it isn't an entry point); Aura and LWC controllers run <code>with sharing</code>; other entry points run <code>without sharing</code>. <span class="src docs">Docs</span></td><td>Runs <code>with sharing</code>, whoever calls it. <span class="src org">scratch org</span></td></tr>
+        <tr><td><strong>Inheritance chain</strong></td><td>As above.</td><td>A class with no keyword runs <code>with sharing</code> if any class in its chain is 67.0+. <span class="src docs">Docs</span></td></tr>
+        <tr><td><strong><code>WITH SECURITY_ENFORCED</code></strong></td><td>Compiles.</td><td><strong>Doesn't compile:</strong> <em>“no longer supported, use WITH USER_MODE instead.”</em> <span class="src org">scratch org</span></td></tr>
+      </table>
+    </div>
+    <div class="callout mt">The API version is saved <strong>per class</strong>. <strong>Declare the keyword on every class and the mode on every statement</strong>, and the class behaves the same at every version: the explicit tests in this deck give identical results at 66.0 and 67.0.</div>
+    <p class="mt-s muted small">The Salesforce docs describe the 67.0 default in terms of CRUD and FLS. In a scratch org (API 68.0) it also enforced sharing in a <code>without sharing</code> class (see the demo tests). In a long-lived org, many classes are still below 67.0 and some still use <code>WITH SECURITY_ENFORCED</code>.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode · who sees what</div>
+    <h2>Who sees what: statements with no mode <span class="src org">Verified · scratch org</span></h2>
+    <p class="lead" style="margin-bottom: 12px; font-size: 17px;">owner1 owns Leads 1–3, and owner2 owns Leads 4–6. Both are Standard Users with no role, and Lead OWD is Private. The same query, <code>[SELECT … FROM Lead]</code> with no mode, runs as each user.</p>
+    <div class="card" style="padding: 10px 20px 2px;">
+      <table class="t compact tight" style="font-size: 13.5px;">
+        <tr><th rowspan="2" style="width: 34%; vertical-align: bottom;">The query runs in…</th><th colspan="2" class="ver">owner1 · owns <span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></th><th colspan="2" class="ver">owner2 · owns <span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></th></tr>
+        <tr><th class="ver">API ≤ 66.0</th><th class="ver">API ≥ 67.0</th><th class="ver">API ≤ 66.0</th><th class="ver">API ≥ 67.0</th></tr>
+        <tr><td><code>with sharing</code> class</td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>without sharing</code> class</td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td>No keyword, called from <code>with sharing</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td>No keyword, called from <code>without sharing</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>inherited sharing</code>, called from <code>with sharing</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>inherited sharing</code>, called from <code>without sharing</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+      </table>
+    </div>
+    <p class="mt-s muted small">Red cells changed at 67.0: with no mode, the statement runs in user mode, so only the user's own Leads come back, whatever the class keyword says. A demo test asserts every cell.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode</div>
+    <h2>Data-access mode × class sharing <span class="src org">Sharing · verified</span><span class="src docs">CRUD/FLS · docs</span></h2>
+    <div class="card" style="padding: 14px 22px 6px;">
+      <table class="t compact">
+        <tr><th style="width: 16%;">Class</th><th style="width: 15%;">Data access</th><th style="width: 10%;">Sharing</th><th style="width: 11%;">CRUD / FLS</th><th>Use it for</th></tr>
+        <tr><td><span class="pill with">with</span></td><td><code>USER_MODE</code></td><td class="yes">✓</td><td class="yes">✓</td><td>Acting exactly as the user: LWC / Aura controllers, user-initiated actions</td></tr>
+        <tr><td><span class="pill with">with</span></td><td><code>SYSTEM_MODE</code></td><td class="yes">✓</td><td class="no">✕</td><td>Automation on records the user can see, writing fields the user can't edit</td></tr>
+        <tr><td><span class="pill without">without</span></td><td><code>SYSTEM_MODE</code></td><td class="no">✕</td><td class="no">✕</td><td>Rules that must reach every record: compliance, integrations, cross-owner propagation</td></tr>
+        <tr class="row-avoid"><td><span class="pill without">without</span></td><td><code>USER_MODE</code></td><td class="yes">✓</td><td class="yes">✓</td><td><strong>Avoid.</strong> The keyword says one thing and the query does another, because <code>USER_MODE</code> brings sharing back.</td></tr>
+      </table>
+    </div>
+    <div class="callout mt">An <code>inherited sharing</code> class takes the class column from its caller. <strong>The class keyword decides record sharing, and the <code>AccessLevel</code> decides CRUD/FLS.</strong> Choose both deliberately, at the entry point.</div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode · who sees what</div>
+    <h2>Who sees what: an explicit mode <span class="src org">Verified · scratch org</span></h2>
+    <div class="card" style="padding: 10px 20px 2px;">
+      <table class="t compact tight" style="font-size: 13px;">
+        <tr><th rowspan="2" style="width: 34%; vertical-align: bottom;">The query runs in…</th><th colspan="2" class="ver">owner1 · owns <span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></th><th colspan="2" class="ver">owner2 · owns <span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></th></tr>
+        <tr><th class="ver">API ≤ 66.0</th><th class="ver">API ≥ 67.0</th><th class="ver">API ≤ 66.0</th><th class="ver">API ≥ 67.0</th></tr>
+        <tr><td><code>with sharing</code> · <code>SYSTEM_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>with sharing</code> · <code>USER_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>without sharing</code> · <code>SYSTEM_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>without sharing</code> · <code>USER_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td>No keyword, from <code>without sharing</code> · <code>SYSTEM_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c changed"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td>No keyword, from <code>without sharing</code> · <code>USER_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>inherited sharing</code> from <code>with sharing</code> · <code>SYSTEM_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>inherited sharing</code> from <code>with sharing</code> · <code>USER_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>inherited sharing</code> from <code>without sharing</code> · <code>SYSTEM_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+        <tr><td><code>inherited sharing</code> from <code>without sharing</code> · <code>USER_MODE</code></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o1">1</span><span class="rec o1">2</span><span class="rec o1">3</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td><td class="c"><span class="rec o2">4</span><span class="rec o2">5</span><span class="rec o2">6</span></td></tr>
+      </table>
+    </div>
+    <p class="mt-s muted small">An explicit mode makes the result the same in both versions, <strong>unless the class has no keyword</strong>: at 67.0 that class runs <code>with sharing</code>, so even <code>SYSTEM_MODE</code> returns only the user's own Leads. Explicit keyword + explicit mode = version-proof.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode</div>
+    <h2>Every statement, in both modes <span class="src org">Compiled · scratch org</span></h2>
+    <div class="grid g2">
+      <div class="card">
+        <span class="tag accent">Mode fixed when the code compiles</span>
+        <pre class="code sm">[<span class="k">SELECT</span> Id <span class="k">FROM</span> Account <span class="k">WITH USER_MODE</span>]
+[<span class="k">SELECT</span> Id <span class="k">FROM</span> Account <span class="k">WITH SYSTEM_MODE</span>]
+
+<span class="k">insert as user</span> accs;       <span class="k">insert as system</span> accs;
+<span class="k">update as user</span> accs;       <span class="k">update as system</span> accs;
+<span class="k">upsert as user</span> accs;       <span class="k">upsert as system</span> accs;
+<span class="k">delete as user</span> accs;       <span class="k">delete as system</span> accs;
+<span class="k">undelete as user</span> accs;     <span class="k">undelete as system</span> accs;
+<span class="k">merge as user</span> master dup;  <span class="k">merge as system</span> master dup;</pre>
+        <p class="mt-s small">Use these where a business rule fixes the mode for that one statement. Inline DML is all-or-none.</p>
+      </div>
+      <div class="card">
+        <span class="tag good">Mode as a value: use these in the package core</span>
+        <pre class="code sm">Database.insert(accs, <span class="k">false</span>, dataAccess);
+Database.update(accs, <span class="k">false</span>, dataAccess);
+Database.upsert(accs, <span class="k">false</span>, dataAccess);
+Database.delete(accs, <span class="k">false</span>, dataAccess);
+Database.undelete(accs, <span class="k">false</span>, dataAccess);
+
+Database.query(soql, dataAccess);
+Database.queryWithBinds(soql, binds, dataAccess);
+Database.countQuery(soql, dataAccess);
+Database.getQueryLocator(soql, dataAccess);</pre>
+        <p class="mt-s small">One code path for both modes. Dynamic SOQL loses compile-time field checks, so prefer one static query per mode.</p>
+      </div>
+    </div>
+    <div class="callout mt"><code>as system</code> / <code>SYSTEM_MODE</code> skip CRUD/FLS but <strong>keep the class's sharing</strong>. <code>as user</code> / <code>USER_MODE</code> enforce <strong>both</strong>. A statement with neither follows the API version. The proof slide shows <code>update as user</code> and <code>update as system</code> doing exactly that.</div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide" id="core-mode">
+    <div class="eyebrow">Issue 2 · Data-access mode · the fix</div>
+    <h2>The fix: give the core a data-access mode <span class="src org">Verified · scratch org</span></h2>
+    <pre class="code sm" style="font-size: 12.5px; line-height: 1.36; padding: 10px 20px;"><span class="k">public inherited sharing class</span> <span class="t">InheritedSharing</span> <span class="k">implements</span> <span class="t">Api</span> {
+    <span class="k">private final</span> <span class="t">AccessLevel</span> dataAccess;   <span class="c">// not "accessLevel": that name hides the type</span>
+    <span class="k">private final</span> <span class="t">Boolean</span> isUserMode;
+    <span class="k">public</span> <span class="t">InheritedSharing</span>() { <span class="k">this</span>(AccessLevel.USER_MODE); }
+    <span class="k">public</span> <span class="t">InheritedSharing</span>(<span class="t">AccessLevel</span> dataAccess) {
+        <span class="k">this</span>.dataAccess = dataAccess == <span class="k">null</span> ? AccessLevel.USER_MODE : dataAccess;
+        <span class="k">this</span>.isUserMode = <span class="k">this</span>.dataAccess == AccessLevel.USER_MODE;
+    }
+
+    <span class="k">public void</span> propagateEmailOptOut(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads, <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues) {
+        <span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails = <span class="k">new</span> <span class="t">Set</span>&lt;<span class="t">String</span>&gt;();
+        <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; sourceLeadIds = <span class="k">new</span> <span class="t">Set</span>&lt;<span class="t">Id</span>&gt;();
+        System.debug(<span class="s">'business logic: flag source Leads, fill emails + sourceLeadIds'</span>);
+        <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; siblings = findSiblingLeads(emails, sourceLeadIds);
+        System.debug(<span class="s">'business logic: set the opt-out fields on siblings'</span>);
+<span class="ok">        Database.update(siblings, <span class="k">false</span>, dataAccess);      <span class="c">// DML takes the mode as a value</span></span>
+    }
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(<span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails, <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedIds) {
+<span class="ok">        <span class="k">if</span> (isUserMode) {                                  <span class="c">// static SOQL: one query per mode</span></span>
+            <span class="k">return</span> [<span class="k">SELECT</span> Id, Email <span class="k">FROM</span> Lead <span class="k">WHERE</span> Email <span class="k">IN</span> :emails <span class="k">AND</span> Id <span class="k">NOT IN</span> :excludedIds <span class="k">WITH USER_MODE</span>];
+        }
+        <span class="k">return</span> [<span class="k">SELECT</span> Id, Email <span class="k">FROM</span> Lead <span class="k">WHERE</span> Email <span class="k">IN</span> :emails <span class="k">AND</span> Id <span class="k">NOT IN</span> :excludedIds <span class="k">WITH SYSTEM_MODE</span>];
+    }
+}</pre>
+    <p class="mt-s muted small">Simplified from <code>PreferenceSyncService.cls</code>. The mode is fixed at construction. Each wrapper also gets an <code>AccessLevel</code> constructor. Defaults: <code>USER_MODE</code>, except <code>WithoutSharing</code>, which uses <code>SYSTEM_MODE</code>.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issues 1 + 2 · together</div>
+    <h2>Sharing + data-access mode, together <span class="src org">Compiled · scratch org</span></h2>
+    <div class="grid g2" style="gap: 14px;">
+      <pre class="code" style="font-size: 10.3px; line-height: 1.38; padding: 10px 14px;"><span class="k">public abstract inherited sharing class</span> <span class="t">PreferenceSyncService</span> {
+  <span class="a">@TestVisible</span> <span class="k">private static</span> <span class="t">Boolean</span> isRunning = <span class="k">false</span>;
+  <span class="k">public interface</span> <span class="t">Api</span> {
+    <span class="k">void</span> propagateEmailOptOut(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads, <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues);
+    <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(<span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails, <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedLeadIds);
+  }
+  <span class="k">public inherited sharing class</span> <span class="t">InheritedSharing</span> <span class="k">implements</span> <span class="t">Api</span> {
+    <span class="k">private final</span> <span class="t">AccessLevel</span> dataAccess;
+    <span class="k">private final</span> <span class="t">Boolean</span> isUserMode;
+    <span class="k">public</span> <span class="t">InheritedSharing</span>() { <span class="k">this</span>(AccessLevel.USER_MODE); }
+    <span class="k">public</span> <span class="t">InheritedSharing</span>(<span class="t">AccessLevel</span> dataAccess) {
+      <span class="k">this</span>.dataAccess = dataAccess == <span class="k">null</span> ? AccessLevel.USER_MODE : dataAccess;
+      <span class="k">this</span>.isUserMode = <span class="k">this</span>.dataAccess == AccessLevel.USER_MODE;
+    }
+    <span class="k">public void</span> propagateEmailOptOut(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads,
+                                     <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues) {
+      <span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails = <span class="k">new</span> <span class="t">Set</span>&lt;<span class="t">String</span>&gt;();
+      <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; sourceLeadIds = <span class="k">new</span> <span class="t">Set</span>&lt;<span class="t">Id</span>&gt;();
+      System.debug(<span class="s">'business logic: flag Leads, fill both sets'</span>);
+      <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; siblings = findSiblingLeads(emails, sourceLeadIds);
+<span class="ok">      Database.update(siblings, <span class="k">false</span>, dataAccess);</span>
+    }
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(<span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails,
+                                       <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedLeadIds) {
+<span class="ok">      <span class="k">if</span> (isUserMode) {</span>
+        <span class="k">return</span> [<span class="k">SELECT</span> Id, Email <span class="k">FROM</span> Lead <span class="k">WHERE</span> Email <span class="k">IN</span> :emails
+                <span class="k">AND</span> Id <span class="k">NOT IN</span> :excludedLeadIds <span class="k">WITH USER_MODE</span>];
+      }
+      <span class="k">return</span> [<span class="k">SELECT</span> Id, Email <span class="k">FROM</span> Lead <span class="k">WHERE</span> Email <span class="k">IN</span> :emails
+              <span class="k">AND</span> Id <span class="k">NOT IN</span> :excludedLeadIds <span class="k">WITH SYSTEM_MODE</span>];
+    }
+  }</pre>
+      <pre class="code" style="font-size: 10.3px; line-height: 1.38; padding: 10px 14px;">  <span class="k">public with sharing class</span> <span class="t">WithSharing</span> <span class="k">implements</span> <span class="t">Api</span> {
+    <span class="k">private final</span> <span class="t">InheritedSharing</span> service;
+<span class="ok">    <span class="k">public</span> <span class="t">WithSharing</span>() { <span class="k">this</span>(AccessLevel.USER_MODE); }</span>
+    <span class="k">public</span> <span class="t">WithSharing</span>(<span class="t">AccessLevel</span> dataAccess) {
+      service = <span class="k">new</span> <span class="t">InheritedSharing</span>(dataAccess);
+    }
+    <span class="k">public void</span> propagateEmailOptOut(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads,
+                                     <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues) {
+      service.propagateEmailOptOut(leads, priorValues);
+    }
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(<span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails,
+                                       <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedLeadIds) {
+      <span class="k">return</span> service.findSiblingLeads(emails, excludedLeadIds);
+    }
+  }
+  <span class="k">public without sharing class</span> <span class="t">WithoutSharing</span> <span class="k">implements</span> <span class="t">Api</span> {
+    <span class="k">private final</span> <span class="t">InheritedSharing</span> service;
+<span class="ok">    <span class="k">public</span> <span class="t">WithoutSharing</span>() { <span class="k">this</span>(AccessLevel.SYSTEM_MODE); }</span>
+    <span class="k">public</span> <span class="t">WithoutSharing</span>(<span class="t">AccessLevel</span> dataAccess) {
+      service = <span class="k">new</span> <span class="t">InheritedSharing</span>(dataAccess);
+    }
+    <span class="k">public void</span> propagateEmailOptOut(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leads,
+                                     <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Lead</span>&gt; priorValues) {
+      service.propagateEmailOptOut(leads, priorValues);
+    }
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">Lead</span>&gt; findSiblingLeads(<span class="t">Set</span>&lt;<span class="t">String</span>&gt; emails,
+                                       <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; excludedLeadIds) {
+      <span class="k">return</span> service.findSiblingLeads(emails, excludedLeadIds);
+    }
+  }
+}</pre>
+    </div>
+    <p class="mt-s muted small">Condensed from <code>PreferenceSyncService.cls</code> (API 67.0). Every class declares its keyword and every statement its mode, so the behavior doesn't depend on the API version.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode</div>
+    <h2>Four gotchas</h2>
+    <div class="grid g2">
+      <div class="card warn">
+        <h3>1 · <code>SYSTEM_MODE</code> is not <code>without sharing</code> <span class="src org">scratch org</span></h3>
+        <p class="small">The opt-out code in <code>LeadRoutingService</code> (<code>with sharing</code>) queries siblings <code>WITH USER_MODE</code>, so it misses siblings the running user can't see. Switching only to <code>SYSTEM_MODE</code> still misses them, because system mode keeps the class's sharing. Reaching them needs the code to run <code>without sharing</code>.</p>
+      </div>
+      <div class="card warn">
+        <h3>2 · <code>USER_MODE</code> fails on missing FLS <span class="src org">scratch org</span></h3>
+        <p class="small">For a Standard User, that same opt-out query throws <code>QueryException</code>: there's no FLS on <code>Lead.HasOptedOutOfEmail</code>. The method's blanket <code>catch</code> swallows it, so <strong>no</strong> sibling is opted out and the user sees no error. FLS comes from permission sets, so the result differs by user.</p>
+      </div>
+      <div class="card warn">
+        <h3>3 · Static SOQL fixes the mode at compile time</h3>
+        <p class="small">Write one static query per mode so the field list stays compiler-checked. DML takes the mode as a value: <code>Database.update(rows, false, dataAccess)</code>. <code>Database.queryWithBinds(soql, binds, mode)</code> avoids the duplicate query but loses compile-time field checks.</p>
+      </div>
+      <div class="card warn">
+        <h3>4 · Never name a variable <code>accessLevel</code> <span class="src org">scratch org</span></h3>
+        <p class="small">Apex is case-insensitive. A field or parameter called <code>accessLevel</code> hides the <code>AccessLevel</code> type, so <code>AccessLevel.USER_MODE</code> stops compiling: <em>“Static field cannot be referenced from a non static context.”</em> Use <code>dataAccess</code>.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 2 · Data-access mode · in practice</div>
+    <h2>Choosing a context: a caller's cheat sheet</h2>
+    <div class="card" style="padding: 14px 22px 6px;">
+      <table class="t">
+        <tr><th style="width: 36%;">The caller needs to…</th><th style="width: 40%;">Construct</th><th>Sharing</th><th>CRUD/FLS</th></tr>
+        <tr><td>Act exactly as the user (UI, user actions)</td><td><code>new X.WithSharing()</code></td><td class="yes">✓</td><td class="yes">✓</td></tr>
+        <tr><td>Automate records the user can see, writing fields they can't edit</td><td><code>new X.WithSharing(AccessLevel.SYSTEM_MODE)</code></td><td class="yes">✓</td><td class="no">✕</td></tr>
+        <tr><td>Reach every record (compliance, integration, cross-owner)</td><td><code>new X.WithoutSharing()</code></td><td class="no">✕</td><td class="no">✕</td></tr>
+        <tr><td>Keep its own caller's sharing (code inside another service)</td><td><code>new X.InheritedSharing(dataAccess)</code></td><td>caller's</td><td>per mode</td></tr>
+        <tr class="row-avoid"><td><strong>Avoid</strong></td><td><code>new X.WithoutSharing(AccessLevel.USER_MODE)</code></td><td colspan="2"><code>USER_MODE</code> brings sharing back</td></tr>
+      </table>
+    </div>
+    <p class="mt small muted">Every use of <code>WithoutSharing</code> needs a comment saying which business rule requires it, just like the handler on the previous slide.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issues 1 + 2 · proof</div>
+    <h2>The claims, executed <span class="src org">Verified · scratch org</span><span class="src org">Same at API 66.0 and 67.0</span></h2>
+    <p class="lead" style="margin-bottom: 12px; font-size: 17px;">A demo test class uses two <code>Standard User</code> users with no role and no View All. The <strong>owner</strong> creates one Lead, Lead OWD is Private, and the <strong>viewer</strong> runs every check.</p>
+    <div class="card" style="padding: 10px 22px 2px;">
+      <table class="t compact" style="font-size: 13px;">
+        <tr><th style="width: 33%;">Call</th><th style="width: 17%;">From a caller that is…</th><th class="ver" style="width: 12%;">Owner<br>reads · edits</th><th class="ver" style="width: 12%;">Viewer<br>reads · edits</th><th></th></tr>
+        <tr><td><code>WithSharing(SYSTEM_MODE)</code></td><td><code>without sharing</code></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="yes">✓</span></td><td class="c"><span class="no">✕</span> &nbsp;<span class="no">✕</span></td><td class="muted small"></td></tr>
+        <tr><td><code>WithoutSharing()</code></td><td><code>with sharing</code></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="yes">✓</span></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="yes">✓</span></td><td class="muted small"></td></tr>
+        <tr><td><code>InheritedSharing(SYSTEM_MODE)</code></td><td><code>with</code> / <code>without</code></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="yes">✓</span></td><td class="c"><span class="no">✕</span>/<span class="yes">✓</span> &nbsp;<span class="no">✕</span>/<span class="yes">✓</span></td><td class="muted small">follows the caller</td></tr>
+        <tr><td><code>WithoutSharing(USER_MODE)</code></td><td><code>without sharing</code></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="yes">✓</span></td><td class="c"><span class="no">✕</span> &nbsp;<span class="no">✕</span></td><td class="muted small"><code>USER_MODE</code> brings sharing back</td></tr>
+        <tr><td>Inline <code>update as user</code></td><td><code>without sharing</code></td><td class="c"><span class="muted">—</span> &nbsp;<span class="yes">✓</span></td><td class="c"><span class="muted">—</span> &nbsp;<span class="no">✕</span></td><td class="muted small"><code>DmlException</code></td></tr>
+        <tr><td>Inline <code>update as system</code></td><td><code>without sharing</code></td><td class="c"><span class="muted">—</span> &nbsp;<span class="yes">✓</span></td><td class="c"><span class="muted">—</span> &nbsp;<span class="yes">✓</span></td><td class="muted small"></td></tr>
+        <tr class="row-avoid"><td><code>with sharing</code> one-liner that <code>extends</code> the core</td><td><code>without sharing</code></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="muted">—</span></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="muted">—</span></td><td class="muted small">keyword ignored</td></tr>
+        <tr><td><code>with sharing</code> subclass that overrides</td><td><code>without sharing</code></td><td class="c"><span class="yes">✓</span> &nbsp;<span class="muted">—</span></td><td class="c"><span class="no">✕</span> &nbsp;<span class="muted">—</span></td><td class="muted small"></td></tr>
+      </table>
+    </div>
+    <p class="mt-s muted small">Dry-run deploys to a scratch org with <code>RunSpecifiedTests</code>: all 27 tests pass at API 67.0, and these 18 also pass at 66.0. Nothing was saved.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 3 · All-static code</div>
+    <h2>Apex is OOP, not procedural</h2>
+    <p class="lead" style="margin-bottom: 16px;"><code>LeadEnrichmentService</code> is 100% static fields and static methods: procedural code written in an object-oriented language.</p>
+    <pre class="code sm"><span class="c">// Evaluated once, on first reference, then frozen for the whole transaction</span>
+<span class="k">private static</span> <span class="t">Boolean</span> hasPermissionForWorking  = PermissionUtil.hasPermission(PERM_WORKING_ACCESS) || …;
+<span class="k">private static</span> <span class="t">Boolean</span> hasPermissionForQualify  = PermissionUtil.hasPermission(PERM_QUALIFY_ACCESS);
+<span class="k">private static</span> <span class="t">Boolean</span> hasPermissionForExternal = PermissionUtil.isExternalUser();
+<span class="k">private static final</span> <span class="t">Boolean</span> IS_SALES_REP       = PermissionUtil.hasPermission(PERM_SALES_REP);
+<span class="k">private static final</span> <span class="t">Id</span> CURRENT_USER_ID         = UserInfo.getUserId();
+<span class="hl"><span class="a">@TestVisible</span> <span class="k">private static</span> <span class="t">Boolean</span> simulateLookupFailure          = <span class="k">false</span>;</span>
+<span class="hl"><span class="a">@TestVisible</span> <span class="k">private static</span> <span class="t">Boolean</span> simulateOnboardingError = <span class="k">false</span>;</span></pre>
+    <div class="grid g3 mt">
+      <div class="card bad">
+        <h3>Hidden global state</h3>
+        <p>Permissions are computed once and frozen. If the running user changes mid-transaction (<code>System.runAs</code>), the flags still describe whoever touched the class first.</p>
+      </div>
+      <div class="card bad">
+        <h3>Untestable</h3>
+        <p>Static state can't be replaced or mocked, so the class grew backdoors into production code.</p>
+      </div>
+      <div class="card warn">
+        <h3>Tests already work around it</h3>
+        <p style="font-size: 15px;"><em>“Load the service as the sales-rep user so the Working/Qualify flags match this persona.”</em><br><span class="muted">An existing test class</span></p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 3 · All-static code</div>
+    <h2>Exhibit A: the test backdoors</h2>
+    <p class="lead" style="margin-bottom: 14px;">Three production fields exist only because static code cannot be mocked.</p>
+    <div class="grid g2">
+      <div class="card bad">
+        <span class="tag bad">The static tax</span>
+        <table class="t" style="font-size: 14px;">
+          <tr><th>Backdoor field</th><th>Set directly by</th></tr>
+          <tr><td><code>simulateLookupFailure</code></td><td>LeadEnrichmentServiceTest</td></tr>
+          <tr><td><code>simulateOnboardingError</code></td><td>LeadEnrichmentServiceTest</td></tr>
+          <tr><td><code>validationEnabledOverride</code></td><td>LeadEnrichmentServiceTest<br>PersonaScopedTest</td></tr>
+        </table>
+        <pre class="code sm mt-s">LeadEnrichmentService.simulateLookupFailure = <span class="k">true</span>;  <span class="c">// in a test</span></pre>
+        <p class="mt-s" style="font-size: 15px;">Nobody wanted production backdoors. Static code forced them.</p>
+      </div>
+      <div class="card good">
+        <span class="tag good">With state</span>
+        <pre class="code sm"><span class="k">public inherited sharing class</span> <span class="t">LeadEnrichmentProcessor</span> {
+    <span class="k">private final</span> <span class="t">Boolean</span> hasPermissionForWorking;
+    <span class="k">private final</span> <span class="t">Boolean</span> isSalesRep;
+    <span class="c">// production: resolve from the running user</span>
+    <span class="k">public</span> <span class="t">LeadEnrichmentProcessor</span>() {
+        <span class="k">this</span>(resolveWorkingPerm(), resolveSalesRepPerm());
+    }
+
+    <span class="c">// tests: inject exactly the persona they need</span>
+    <span class="a">@TestVisible</span> <span class="k">private</span> <span class="t">LeadEnrichmentProcessor</span>(<span class="t">Boolean</span> working,
+                                         <span class="t">Boolean</span> salesRep) {
+        hasPermissionForWorking = working;
+        isSalesRep = salesRep;
+    }
+}</pre>
+        <p class="mt-s" style="font-size: 15px;">State is computed once per instance, at construction. Tests build the instance they need, with no backdoors.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 3 · All-static code</div>
+    <h2>Why none of this works with static methods</h2>
+    <div class="grid g-wide-left">
+      <div>
+        <div class="code-cap">Choosing the context at runtime <span class="src org">Verified · scratch org</span></div>
+        <pre class="code sm"><span class="t">PreferenceSyncService.Api</span> optOut = mustReachEveryRecord
+    ? (<span class="t">PreferenceSyncService.Api</span>) <span class="k">new</span> PreferenceSyncService.<span class="t">WithoutSharing</span>()
+    : <span class="k">new</span> PreferenceSyncService.<span class="t">WithSharing</span>();
+
+optOut.propagateEmailOptOut(leads, priorValues);</pre>
+        <p class="mt small">The context is a value. A caller can pick one, store it, or pass it on, and a test can replace it with a stub that implements <code>Api</code>.</p>
+      </div>
+      <div class="card bad">
+        <span class="tag bad">Static methods can't…</span>
+        <ul class="marks x" style="margin-top: 4px;">
+          <li class="small">be declared in an interface, so there's no shared contract</li>
+          <li class="small">be overridden, so there's no substitution</li>
+          <li class="small">be held in a variable or passed in, so the context can't be chosen at runtime</li>
+          <li class="small">live in inner classes at all <span class="src docs">Docs</span></li>
+          <li class="small">be stubbed in tests, which is what leads to <code>simulate*</code> backdoors</li>
+        </ul>
+        <p class="small mt-s">Static wrappers become parallel method lists that the compiler never compares.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 3 · All-static code</div>
+    <h2>When static is correct</h2>
+    <p class="lead" style="margin-bottom: 16px;">Default to instances with state. Use static only where the platform requires a static method signature:</p>
+    <div class="grid g4">
+      <div class="card accent"><div class="mono" style="font-size: 18px; color: var(--ink); font-weight: 700;">@AuraEnabled</div><p class="mt-s" style="font-size: 15px;">LWC / Aura controllers</p></div>
+      <div class="card accent"><div class="mono" style="font-size: 18px; color: var(--ink); font-weight: 700;">@InvocableMethod</div><p class="mt-s" style="font-size: 15px;">Flow actions</p></div>
+      <div class="card accent"><div class="mono" style="font-size: 18px; color: var(--ink); font-weight: 700;">@future</div><p class="mt-s" style="font-size: 15px;">Legacy async methods</p></div>
+      <div class="card accent"><div class="mono" style="font-size: 18px; color: var(--ink); font-weight: 700;">@HttpGet / …</div><p class="mt-s" style="font-size: 15px;"><code>@RestResource</code> endpoints</p></div>
+    </div>
+    <div class="grid g3 mt">
+      <div class="card good">
+        <h3>Already instances</h3>
+        <p class="small"><code>Database.Batchable</code>, <code>Queueable</code>, <code>Schedulable</code>, and trigger handlers are instantiated for you. Keep state on the instance.</p>
+      </div>
+      <div class="card tint">
+        <h3>Transaction-wide state</h3>
+        <p class="small">Re-entry guards such as <code>PreferenceSyncService.isRunning</code> must outlive one instance. Put them in the outer class: inner classes can't declare static members. <span class="src docs">Docs</span></p>
+      </div>
+      <div class="card tint">
+        <h3>Pure helpers</h3>
+        <p class="small">A function with no state and no dependencies, such as <code>formatPhone(String)</code>, has nothing to hide or mock.</p>
+      </div>
+    </div>
+    <div class="callout dark mt">Everything behind those thin static entry points should be an instance. <strong>The controller is a doorway, not the room.</strong></div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 3 · All-static code · instance state pays off</div>
+    <h2>Instance state pays off: a per-instance cache <span class="src org">Verified · scratch org</span></h2>
+    <div class="grid g-wide-left">
+      <pre class="code sm"><span class="k">private final</span> <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Account</span>&gt; accountCache = <span class="k">new</span> <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Account</span>&gt;();
+
+<span class="k">public</span> <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Account</span>&gt; getAccounts(<span class="t">Set</span>&lt;<span class="t">Id</span>&gt; accountIds) {
+    <span class="t">Set</span>&lt;<span class="t">Id</span>&gt; missingIds = <span class="k">new</span> <span class="t">Set</span>&lt;<span class="t">Id</span>&gt;(accountIds);
+    missingIds.removeAll(accountCache.keySet());
+    <span class="k">if</span> (!missingIds.isEmpty()) {
+<span class="ok">        accountCache.putAll(queryAccounts(missingIds));</span>
+    }
+    <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Account</span>&gt; result = <span class="k">new</span> <span class="t">Map</span>&lt;<span class="t">Id</span>, <span class="t">Account</span>&gt;();
+    <span class="k">for</span> (<span class="t">Id</span> accountId : accountIds) {
+        <span class="k">if</span> (accountCache.containsKey(accountId)) {
+            result.put(accountId, accountCache.get(accountId));
+        }
+    }
+    <span class="k">return</span> result;
+}
+<span class="c">// queryAccounts: one static query per mode, as in the core</span></pre>
+      <div>
+        <div class="card good">
+          <h3>Why it's safe</h3>
+          <p class="small">The cache belongs to one instance, so it has one sharing context, one mode, and one lifetime. In a scratch org, three calls ran two queries, and the third call was served entirely from the cache.</p>
+        </div>
+        <div class="card warn mt-s">
+          <h3>Pitfalls of a naive cache</h3>
+          <ul class="marks x" style="margin-top: 4px;">
+            <li class="small">Returning the first result whatever Ids are asked for</li>
+            <li class="small">Sharing one cache across data-access modes</li>
+            <li class="small">A <code>static</code> cache that every user in the transaction sees, including under <code>System.runAs</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 3 · All-static code · instance state pays off</div>
+    <h2>Fix the context at construction, not per call</h2>
+    <div class="grid g2">
+      <div class="card bad">
+        <span class="tag bad">Per-call overloads</span>
+        <pre class="code sm">service.assignCompany(leads);         <span class="c">// constructor's mode</span>
+service.assignCompany(leads, <span class="k">true</span>);   <span class="c">// true = ?</span></pre>
+        <ul class="marks x">
+          <li class="small">Every method has two meanings, and the public API doubles in size</li>
+          <li class="small">A <code>true</code> at the call site is unreadable, and it overrides the mode the wrapper chose</li>
+          <li class="small">The context is decided in two places</li>
+        </ul>
+      </div>
+      <div class="card good">
+        <span class="tag good">One context per instance</span>
+        <pre class="code sm"><span class="k">new</span> MyService.<span class="t">WithSharing</span>().assignCompany(leads);
+<span class="k">new</span> MyService.<span class="t">WithoutSharing</span>().assignCompany(leads);</pre>
+        <ul class="marks ok">
+          <li class="small">One method, one meaning, and the call site says which context</li>
+          <li class="small">Pass <code>AccessLevel</code>, not a <code>Boolean</code>: <code>new MyService.WithSharing(AccessLevel.SYSTEM_MODE)</code></li>
+          <li class="small">If one step must <em>always</em> run in system context because of a business rule, put it in its own private method with a comment explaining why</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 4 · Swallowed exceptions</div>
+    <h2>A service must not swallow exceptions</h2>
+    <p class="lead" style="margin-bottom: 18px;">Four <code>LeadEnrichmentService</code> methods catch <code>Exception</code>, log it, and return normally, so to the caller a failure looks like a success.</p>
+    <div class="grid g2">
+      <div>
+        <div class="code-cap">Anti-pattern · 4 places</div>
+        <pre class="code"><span class="k">try</span> {
+    <span class="c">/* mutate leads */</span>
+} <span class="hl"><span class="k">catch</span> (<span class="t">Exception</span> ex) {</span>
+<span class="hl">    Logger.error(...);   <span class="c">// …then carry on</span></span>
+<span class="hl">}</span></pre>
+        <div class="chips">
+          <span class="chip"><code>fieldUpdate</code></span>
+          <span class="chip"><code>assignCompany</code></span>
+          <span class="chip"><code>syncConnectorFields</code></span>
+          <span class="chip"><code>assignQueueOwner</code></span>
+        </div>
+      </div>
+      <div class="card bad">
+        <span class="tag bad">What actually happens</span>
+        <ul class="marks x" style="margin-top: 4px;">
+          <li><strong>The trigger commits</strong> and the user sees no error</li>
+          <li><strong>The Lead is saved with wrong or missing values.</strong> For example, if the queue lookup fails, the Lead keeps its default owner and never reaches the intended queue</li>
+          <li><strong>A log line nobody watches</strong> is the only trace</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout mt">A service's job is to do the work, or to say truthfully why it couldn't. <strong>Whether to suppress an error is the caller's decision</strong>, the same principle as sharing.</div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 4 · Swallowed exceptions</div>
+    <h2>Not "never catch": catch honestly</h2>
+    <p class="lead" style="margin-bottom: 18px;">In a before-save trigger, a raw throw is costly because it aborts the DML for the whole batch. So the rule is about nuance, not dogma.</p>
+    <div class="grid g2">
+      <div class="card good">
+        <span class="tag good">Surface per record</span>
+        <pre class="code sm"><span class="k">for</span> (<span class="t">Lead</span> ld : leads) {
+    <span class="k">try</span> {
+        assignOwner(ld);
+    } <span class="ok"><span class="k">catch</span> (<span class="t">Exception</span> ex) {</span>
+<span class="ok">        ld.addError(ex.getMessage()); <span class="c">// platform shows it</span></span>
+    }
+}</pre>
+        <p class="mt-s" style="font-size: 15px;">Only the offending record fails. Under partial-success DML (<code>Database.insert(leads, false)</code>, the API, Data Loader), the other records still save.</p>
+      </div>
+      <div class="card good">
+        <span class="tag good">Or propagate</span>
+        <pre class="code sm"><span class="c">// let it throw, or wrap it with context:</span>
+<span class="ok"><span class="k">throw new</span> <span class="t">LeadEnrichmentException</span>(</span>
+<span class="ok">    <span class="s">'Company assignment failed'</span>, ex);</span></pre>
+        <p class="mt-s" style="font-size: 15px;">The caller (trigger handler, batch, controller) decides whether to retry, report, or let the transaction fail.</p>
+      </div>
+    </div>
+    <div class="callout warn mt">The anti-pattern is the blanket <code>catch (Exception)</code> → log → continue. <strong>Logging is not a substitute for propagation</strong>, because nobody watches the logs in real time.</div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Issue 5 · Trigger-event names</div>
+    <h2>Name the business operation, not the trigger event</h2>
+    <p class="lead" style="margin-bottom: 16px;">Service classes hold business logic. Any entry point can call them: a trigger handler, a batch, a Queueable, a Flow action, or an LWC controller.</p>
+    <div class="grid g2">
+      <div>
+        <div class="code-cap">Tied to one trigger event</div>
+        <pre class="code sm"><span class="hl">PreferenceSyncService</span>
+<span class="hl">    .propagateOptOutForDisqualifiedStandardLeadsBeforeUpdate(</span>
+<span class="hl">        newLeads, oldMap);</span></pre>
+        <div class="code-cap mt">Names the business operation</div>
+        <pre class="code sm"><span class="ok"><span class="k">new</span> PreferenceSyncService.<span class="t">WithoutSharing</span>()</span>
+<span class="ok">    .propagateEmailOptOut(leads, priorValues);</span></pre>
+      </div>
+      <div class="card accent">
+        <h3>Rules</h3>
+        <ul class="marks dot" style="margin-top: 6px;">
+          <li class="small">No <code>BeforeUpdate</code>, <code>AfterInsert</code>, or <code>Trigger</code> in service class or method names</li>
+          <li class="small">Services never implement <code>BeforeUpdate</code> and the other trigger interfaces. That's the handler's job</li>
+          <li class="small">Name parameters for what they mean: <code>priorValues</code>, not <code>oldMap</code></li>
+          <li class="small">State side effects in the doc comment: <em>“The Leads are changed in memory; the caller saves them.”</em></li>
+        </ul>
+      </div>
+    </div>
+    <div class="path mt">
+      <span class="node">LeadTriggerHandler</span><span class="node">Batch</span><span class="node">Flow action</span><span class="node">LWC controller</span>
+      <span class="arr">→</span><span class="node">PreferenceSyncService.propagateEmailOptOut</span>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Reference implementation</div>
+    <h2><code>PreferenceSyncService</code>: all five issues fixed</h2>
+    <div class="card" style="padding: 14px 22px 6px;">
+      <table class="t compact">
+        <tr><th style="width: 24%;">Issue</th><th>How <code>PreferenceSyncService.cls</code> applies it</th></tr>
+        <tr><td><strong>1 · Hard-coded sharing</strong></td><td>The core is <code>inherited sharing</code>. Callers pick <code>WithSharing</code> or <code>WithoutSharing</code>, and <code>LeadTriggerHandler</code> picks <code>WithoutSharing</code> with a comment saying why.</td></tr>
+        <tr><td><strong>2 · Data-access mode</strong></td><td><code>AccessLevel dataAccess</code> is fixed at construction. There's one static query per mode, and DML takes the mode as a value.</td></tr>
+        <tr><td><strong>3 · All-static code</strong></td><td>All logic is in instance classes. Only the constant and the <code>isRunning</code> re-entry guard are static, in the outer class.</td></tr>
+        <tr><td><strong>4 · Swallowed exceptions</strong></td><td>There's no blanket <code>catch</code>, so unexpected errors reach the caller. Sibling rows that fail validation are logged per row, by documented choice.</td></tr>
+        <tr><td><strong>5 · Trigger-event names</strong></td><td><code>propagateEmailOptOut(leads, priorValues)</code> names the business operation and works from any entry point.</td></tr>
+        <tr><td><strong>The interface</strong></td><td><code>Api</code> has two operations, <code>propagateEmailOptOut</code> and <code>findSiblingLeads</code>. Adding a third breaks the build until all three contexts implement it.</td></tr>
+      </table>
+    </div>
+    <p class="mt-s muted small">The refactoring section uses <code>LeadEnrichmentService</code> to show how an existing service gets to the same place safely.</p>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide part">
+    <div class="part-inner">
+      <div class="kicker">Refactoring</div>
+      <h1>Refactoring an existing service</h1>
+      <p>The refactoring example: <code>LeadEnrichmentService</code>, a <code>with sharing</code> static service. Open it up to a <code>without sharing</code> caller without breaking the teams that already call it.</p>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Refactoring · LeadEnrichmentService</div>
+    <h2>Extract &amp; delegate</h2>
+    <p class="lead" style="margin-bottom: 16px;">The need: <code>LeadEnrichmentService</code> logic must also run in a <code>without sharing</code> context, without disrupting the other teams that call it.</p>
+    <div class="flow">
+      <div class="step"><div class="n">Step 1</div><div class="d">Copy the logic into <code>LeadEnrichmentProcessor</code><small>declared <code>inherited sharing</code></small></div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">Step 2</div><div class="d">Turn <code>LeadEnrichmentService</code> into one-line delegates<small>exact signatures, and it stays <code>with sharing</code></small></div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">Step 3</div><div class="d">The new caller uses the processor<small>from its own <code>without sharing</code> class</small></div></div>
+    </div>
+    <pre class="code"><span class="k">public with sharing class</span> <span class="t">LeadEnrichmentService</span> {
+    <span class="k">public static void</span> beforeInsertLeads(<span class="t">List</span>&lt;<span class="t">Lead</span>&gt; leadList) {
+<span class="ok">        LeadEnrichmentProcessor.beforeInsertLeads(leadList);</span>
+    }
+    <span class="c">// …one thin wrapper per existing public method</span>
+}</pre>
+    <div class="path mt">
+      <span class="node">existing callers</span><span class="arr">→</span><span class="node">LeadEnrichmentService · with</span><span class="arr">→</span><span class="node">LeadEnrichmentProcessor · inherited</span><span class="arr">=</span><span class="pill with">with sharing, as today</span>
+    </div>
+    <div class="path mt-s">
+      <span class="node">new without sharing class</span><span class="arr">→</span><span class="node">LeadEnrichmentProcessor · inherited</span><span class="arr">=</span><span class="pill without">without sharing</span>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Refactoring · LeadEnrichmentService</div>
+    <h2>Watch for <code>USER_MODE</code> inside the class you move</h2>
+    <pre class="code sm"><span class="c">// LeadEnrichmentService.cls, assignCompany (and the User and Group lookups)</span>
+<span class="hl">[<span class="k">SELECT</span> Id, Name <span class="k">FROM</span> Account <span class="k">WHERE</span> Id <span class="k">IN</span> :matchedAccountIds <span class="k">WITH USER_MODE</span>]</span></pre>
+    <div class="grid g2 mt">
+      <div class="card warn">
+        <h3>Extract and delegate alone isn't enough</h3>
+        <p class="small"><code>LeadEnrichmentProcessor</code> inherits the caller's sharing, but <code>WITH USER_MODE</code> enforces the user's sharing anyway. A <code>without sharing</code> caller still misses Accounts the user can't see, so <code>assignCompany</code> still leaves the company blank.</p>
+      </div>
+      <div class="card good">
+        <h3>The data-access mode delivers the need</h3>
+        <p class="small">Apply the issue 2 fix in Step 2. <code>new LeadEnrichmentProcessor.WithoutSharing()</code> runs <code>SYSTEM_MODE</code> queries, while existing callers keep <code>USER_MODE</code> through the facade.</p>
+      </div>
+    </div>
+    <div class="callout mt">Before promising a new caller wider access, <strong>search the class for <code>WITH USER_MODE</code>, <code>as user</code>, and <code>AccessLevel.USER_MODE</code>.</strong></div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Refactoring · LeadEnrichmentService</div>
+    <h2>Why the risk is extremely low</h2>
+    <div class="grid g2">
+      <div class="card">
+        <div class="marker">01</div>
+        <h3>Compiler-guaranteed linkage</h3>
+        <p style="font-size: 15px;">Every Apex caller reference resolves at compile time, so a drifted signature fails the deployment. The example service has no <code>@AuraEnabled</code> or <code>@InvocableMethod</code> entry points. The only links outside the compiler are handler names in custom metadata, so don't rename handlers during this refactor.</p>
+      </div>
+      <div class="card">
+        <div class="marker">02</div>
+        <h3>Interface preserved exactly</h3>
+        <p style="font-size: 15px;">The class name, method names, signatures, and static-call style all stay the same, so other teams change nothing. The logic is <em>moved</em>, not rewritten.</p>
+      </div>
+      <div class="card">
+        <div class="marker">03</div>
+        <h3>Existing tests are a free regression net</h3>
+        <p style="font-size: 15px;">The suite calls <code>LeadEnrichmentService.*</code>, the facade we preserve. It runs unchanged, checks parity, and its coverage flows through the facade into the processor.</p>
+      </div>
+      <div class="card">
+        <div class="marker">04</div>
+        <h3>Sharing unchanged for every caller</h3>
+        <p style="font-size: 15px;">The facade stays <code>with sharing</code>, so every existing caller gets exactly today's sharing, whatever its own keyword. Only code that calls <code>LeadEnrichmentProcessor</code> directly can choose otherwise.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Refactoring · LeadEnrichmentService</div>
+    <h2>Caveat: the test backdoors <span class="tag warn" style="vertical-align: middle; margin: 0 0 0 10px;">Be ready for Q&amp;A</span></h2>
+    <p class="lead" style="margin-bottom: 16px;">Two test classes set the static backdoors on <code>LeadEnrichmentService</code> directly:</p>
+    <pre class="code sm">LeadEnrichmentService.simulateLookupFailure          = <span class="k">true</span>;
+LeadEnrichmentService.simulateOnboardingError = <span class="k">true</span>;
+LeadEnrichmentService.validationEnabledOverride = <span class="k">true</span>;</pre>
+    <div class="grid g2 mt">
+      <div class="card warn">
+        <h3>The flags need one source of truth</h3>
+        <p style="font-size: 15.5px;">Both classes must see the same value. Otherwise the untouched tests won't compile or, worse, will compile and silently test a copy the moved logic never reads. <strong>The solution is on the next slide.</strong> We retire the flags later, once <code>LeadEnrichmentProcessor</code> supports constructor injection.</p>
+      </div>
+      <div class="card tint">
+        <h3>Precision point</h3>
+        <p style="font-size: 15.5px;">The compiler proves <em>linkage</em>, not <em>behavior</em>. <code>LeadEnrichmentServiceTest</code> uses <code>System.assert(true)</code> in several places. That is a strong net for a pure move but a weak one for a behavior change. It is the right net for this refactor; know its limits.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Refactoring · LeadEnrichmentService</div>
+    <h2>How the backdoor flags survive the move</h2>
+    <p class="lead" style="margin-bottom: 16px;">The tests write to the facade, but the moved logic lives in the processor. A proxy property keeps a single source of truth, with no drift.</p>
+    <div class="grid g2">
+      <div>
+        <div class="code-cap">Processor · source of truth</div>
+        <pre class="code sm"><span class="c">// public (not @TestVisible) so the facade</span>
+<span class="c">// can proxy it from production code</span>
+<span class="k">public static</span> <span class="t">Boolean</span>
+    simulateLookupFailure = <span class="k">false</span>;
+
+<span class="c">// moved logic reads it directly</span></pre>
+      </div>
+      <div>
+        <div class="code-cap">Facade · proxy property</div>
+        <pre class="code sm"><span class="a">@TestVisible</span> <span class="k">private static</span> <span class="t">Boolean</span>
+    simulateLookupFailure {
+<span class="ok">    <span class="k">get</span> { <span class="k">return</span> LeadEnrichmentProcessor.simulateLookupFailure; }</span>
+<span class="ok">    <span class="k">set</span> { LeadEnrichmentProcessor.simulateLookupFailure = value; }</span>
+}</pre>
+      </div>
+    </div>
+    <div class="grid g3 mt">
+      <div class="card warn">
+        <h3>Trap 1 · target the processor</h3>
+        <p style="font-size: 14.5px;">Inside an Apex accessor, the property's own name means its private backing storage. <code>set { simulateLookupFailure = value; }</code> compiles and runs, but writes to a copy nobody reads.</p>
+      </div>
+      <div class="card warn">
+        <h3>Trap 2 · make the field public</h3>
+        <p style="font-size: 14.5px;"><code>@TestVisible</code> relaxes <code>private</code> for test code only, not for another production class. The facade's accessor is production code.</p>
+      </div>
+      <div class="card good">
+        <h3>Same pattern × 3</h3>
+        <p style="font-size: 14.5px;">Apply the same pattern to all three flags. Because the setter touches <code>LeadEnrichmentProcessor</code>, its static permission flags still initialize under the <code>runAs</code> user, which is the timing <code>PersonaScopedTest</code> relies on.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">Refactoring · LeadEnrichmentService</div>
+    <h2>Two steps: don't combine them</h2>
+    <div class="grid g2">
+      <div class="card good step-card">
+        <h3>Step 1 · Faithful move <span class="when">Now</span></h3>
+        <ul class="marks ok">
+          <li>Copy the logic into <code>LeadEnrichmentProcessor</code> (<code>inherited sharing</code>)</li>
+          <li><code>LeadEnrichmentService</code> stays <code>with sharing</code> and becomes one-line delegates plus proxy properties</li>
+          <li>Still static, with no new state, and saved at the service's current API version (e.g. 65.0). Raising it would switch plain statements to user mode (<a class="xref" href="#api-version" data-text="slide {n}"></a>)</li>
+          <li>Compiler + untouched tests ⇒ <strong>extremely low risk</strong></li>
+        </ul>
+      </div>
+      <div class="card accent step-card">
+        <h3>Step 2 · Adopt the interface package <span class="when">Backlog</span></h3>
+        <ul class="marks dot">
+          <li>Turn <code>LeadEnrichmentProcessor</code> into the interface package, with a data-access mode. <strong>This is what gives the new caller system-mode queries</strong></li>
+          <li>Move the permission flags and backdoors into instance state with constructor injection</li>
+          <li>Delete the proxies and the production backdoors, and save at API 67.0 with an explicit mode on every statement</li>
+          <li>The facade's delegates become <code>new LeadEnrichmentProcessor.WithSharing().…</code> until callers migrate</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout dark mt">Step 1 intentionally breaks the state principle to stay zero-risk. That isn't a contradiction; it's sequencing. <strong>Reduce risk first, then improve the design.</strong></div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">The team standard</div>
+    <h2>Make it the team-wide default</h2>
+    <div class="ask" style="gap: 4px;">
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">1</div><p class="small"><strong>Entry points declare sharing; services inherit it.</strong> Trigger handlers and controllers are explicitly <code>with</code> / <code>without sharing</code>. Service cores are <code>inherited sharing</code>.</p></div>
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">2</div><p class="small"><strong>Choose the data-access mode deliberately, as an <code>AccessLevel</code>.</strong> <code>USER_MODE</code> also enforces sharing, and <code>SYSTEM_MODE</code> doesn't bypass it.</p></div>
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">3</div><p class="small"><strong>Save new Apex at API 67.0 or later.</strong> Raise an existing class's version only as a tested change, because its plain statements switch to user mode, sharing included. Replace <code>WITH SECURITY_ENFORCED</code> with <code>WITH USER_MODE</code>.</p></div>
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">4</div><p class="small"><strong>Build services as the interface package:</strong> <code>Api</code> + <code>InheritedSharing</code> + <code>WithSharing</code> + <code>WithoutSharing</code>, with delegation (not <code>extends</code>) and the mode set at construction.</p></div>
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">5</div><p class="small"><strong>Prefer instances with state.</strong> Use static only for platform entry points, transaction-wide guards, and pure helpers. No test backdoors.</p></div>
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">6</div><p class="small"><strong>Never swallow exceptions.</strong> Surface them with <code>addError</code> or propagate them. Logging is not handling.</p></div>
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">7</div><p class="small"><strong>Name business operations, not trigger events.</strong> Any entry point can call a service.</p></div>
+      <div class="ask-row" style="padding-bottom: 5px;"><div class="n">8</div><p class="small"><strong>Refactor existing services with extract-and-delegate</strong>, keeping the facade's signatures and sharing keyword.</p></div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+  <section class="slide closing">
+    <div style="padding-top: 60px;">
+      <div class="eyebrow">Takeaway</div>
+      <div class="statement">The compiler protects us,<br><span>so there's no reason not to modernize.</span></div>
+      <p class="sub">The entry point chooses the context, an <code>inherited sharing</code> core does the work, and the compiler checks every link between them.</p>
+      <div class="stats">
+        <div class="stat"><div class="v">1</div><div class="l">File per service</div></div>
+        <div class="stat"><div class="v">0</div><div class="l">Caller changes to refactor</div></div>
+        <div class="stat"><div class="v">✓</div><div class="l">Compiler-verified</div></div>
+      </div>
+    </div>
+    <div class="footer"><span>Service Layer Standards</span><span class="pg"></span></div>
+  </section>
+
+</div>
+
+<nav class="nav" id="nav">
+  <button id="prev" type="button">‹ Prev</button>
+  <span class="count" id="count"></span>
+  <button id="next" type="button">Next ›</button>
+  <span class="hint">← → to navigate · Ctrl/⌘ + P to save as PDF</span>
+</nav>
+
+<script>
+  (function () {
+    const stage = document.getElementById('stage');
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const count = document.getElementById('count');
+    let current = 0;
+
+    slides.forEach((s, i) => {
+      const pg = s.querySelector('.pg');
+      if (pg) pg.textContent = (i + 1) + ' / ' + slides.length;
+    });
+
+    function show(n) {
+      current = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      count.textContent = (current + 1) + ' / ' + slides.length;
+      history.replaceState(null, '', '#' + (current + 1));
+    }
+
+    const indexOfId = (id) => slides.findIndex((s) => s.id === id);
+    document.querySelectorAll('a.xref').forEach((a) => {
+      const n = indexOfId(a.getAttribute('href').slice(1)) + 1;
+      a.textContent = (a.dataset.text || 'slide {n}').replace('{n}', n);
+      a.addEventListener('click', (e) => { e.preventDefault(); show(n - 1); });
+    });
+
+    function fit() {
+      const scale = Math.min(window.innerWidth / 1280, (window.innerHeight - 60) / 720);
+      stage.style.setProperty('--scale', scale);
+    }
+
+    document.getElementById('prev').addEventListener('click', () => show(current - 1));
+    document.getElementById('next').addEventListener('click', () => show(current + 1));
+    document.addEventListener('keydown', (e) => {
+      if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(current + 1); }
+      if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(current - 1); }
+      if (e.key === 'Home') show(0);
+      if (e.key === 'End') show(slides.length - 1);
+    });
+    window.addEventListener('resize', fit);
+
+    fit();
+    const hash = location.hash.slice(1);
+    const byId = indexOfId(hash);
+    show(byId >= 0 ? byId : (parseInt(hash, 10) || 1) - 1);
+  })();
+</script>
+</body>
+</html>
